@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>স্টাডি ট্র্যাকার — জামিল</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&display=swap">
+  <style>
+    :root {
+      --primary: #4CAF50;
+      --bg: #f6f7fb;
+      --text: #222;
+      --muted: #6b7280;
+      --card: #ffffff;
+      --danger: #ef4444;
+      --accent: #2563eb;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      font-family: "Noto Sans Bengali", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), #2eb872);
+      color: #fff;
+      padding: 18px 14px;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 6px 0 0; font-size: .9rem; opacity: .95; }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      gap: 8px; padding: 10px; background: transparent;
+      position: sticky; top: 0; z-index: 5;
+    }
+    .tab-btn {
+      border: none; padding: 10px 6px; border-radius: 10px;
+      background: #e5f4e8; color: #0f5132; font-weight: 600;
+    }
+    .tab-btn.active { background: #d1fae5; outline: 2px solid #34d399; }
+
+    .container { padding: 10px; max-width: 880px; margin: 0 auto; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.06); margin-bottom: 12px;
+    }
+    .row { display: grid; gap: 10px; }
+    @media (min-width: 720px) { .row-2 { grid-template-columns: 1fr 1fr; } }
+
+    h2 { font-size: 1.1rem; margin: 0 0 8px; }
+    label { font-weight: 600; font-size: .9rem; }
+    input, select {
+      width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #e5e7eb;
+      background: #fff; font-size: .95rem;
+    }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ghost { background: #eef2ff; color: var(--accent); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .flex { display: flex; gap: 8px; align-items: center; }
+    .space { height: 6px; }
+    .pill {
+      display: inline-block; padding: 4px 8px; border-radius: 999px; background: #eef8ff; color: #2563eb; font-size: .8rem;
+    }
+    ul { list-style: none; padding: 0; margin: 0; }
+    .task {
+      display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center;
+      padding: 10px; border: 1px solid #eef1f4; border-radius: 10px; margin-bottom: 8px; background: #fff;
+    }
+    .task.done { opacity: .7; }
+    .task .title { font-weight: 600; }
+    .task .meta { font-size: .82rem; color: var(--muted); }
+    .chip { padding: 2px 8px; border-radius: 999px; background: #f3f4f6; font-size: .78rem; }
+
+    .routine-item {
+      display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+      padding: 10px; border: 1px solid #eef1f4; border-radius: 10px; margin-bottom: 8px; background: #fff;
+    }
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: 16px; background: #111827; color: #fff; padding: 12px 14px; border-radius: 10px; font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,.2); z-index: 20; display: none;
+    }
+    .note {
+      background: #fff7ed; border: 1px dashed #f59e0b; color: #92400e; padding: 10px; border-radius: 10px; font-size: .92rem;
+    }
+    .divider { height: 1px; background: #eef1f4; margin: 10px 0; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌱 স্টাডি ট্র্যাকার — জামিল</h1>
+    <p>ডেইলি টাস্ক, রুটিন রিমাইন্ডার ও কুইজ — সব এক জায়গায়</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="tasks">টাস্ক</button>
+    <button class="tab-btn" data-tab="routine">রুটিন</button>
+    <button class="tab-btn" data-tab="exam">এক্সাম</button>
+  </nav>
+
+  <main class="container">
+    <!-- Tasks -->
+    <section id="tab-tasks" class="tab card">
+      <h2>✅ ডেইলি টাস্ক</h2>
+      <div class="row row-2">
+        <div class="card">
+          <label>নতুন টাস্ক</label>
+          <div class="space"></div>
+          <input id="taskTitle" placeholder="যেমন: আজ ২টা অধ্যায় পড়বো" />
+          <div class="space"></div>
+          <div class="row row-2">
+            <div>
+              <label class="muted">ক্যাটাগরি</label>
+              <input id="taskCat" placeholder="বটানি/জুলজি/রিভিশন" />
+            </div>
+            <div>
+              <label class="muted">ডেডলাইন (ঐচ্ছিক)</label>
+              <input id="taskDue" type="time" />
+            </div>
+          </div>
+          <div class="space"></div>
+          <div class="flex">
+            <button class="btn btn-primary" id="addTask">টাস্ক যোগ</button>
+            <button class="btn btn-ghost" id="clearDone">সম্পন্ন টাস্ক মুছো</button>
+          </div>
+          <div class="space"></div>
+          <div class="note">দিন বদলালে টাস্কগুলো অটো-রিসেট হবে (চেক আনটিক হবে, লিস্ট থাকবে)।</div>
+        </div>
+        <div class="card">
+          <div class="flex" style="justify-content: space-between;">
+            <div><span class="pill" id="progressPill">প্রগ্রেস: 0/0</span></div>
+            <div class="muted" id="todayStr"></div>
+          </div>
+          <div class="divider"></div>
+          <ul id="taskList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Routine -->
+    <section id="tab-routine" class="tab card hidden">
+      <h2>🗓️ স্টাডি রুটিন + রিমাইন্ডার</h2>
+      <div class="row row-2">
+        <div class="card">
+          <div class="row">
+            <div>
+              <label>দিন</label>
+              <select id="rDay">
+                <option value="0">রবিবার</option>
+                <option value="1">সোমবার</option>
+                <option value="2">মঙ্গলবার</option>
+                <option value="3">বুধবার</option>
+                <option value="4">বৃহস্পতিবার</option>
+                <option value="5">শুক্রবার</option>
+                <option value="6">শনিবার</option>
+              </select>
+            </div>
+            <div>
+              <label>বিষয়</label>
+              <input id="rSubject" placeholder="যেমন: বায়োলজি (বটানি)" />
+            </div>
+            <div>
+              <label>শুরু</label>
+              <input id="rStart" type="time" />
+            </div>
+            <div>
+              <label>শেষ</label>
+              <input id="rEnd" type="time" />
+            </div>
+            <div class="flex">
+              <input id="rNotify" type="checkbox" />
+              <label for="rNotify">রিমাইন্ডার</label>
+            </div>
+            <div>
+              <button id="addRoutine" class="btn btn-primary">রুটিন যোগ</button>
+            </div>
+          </div>
+          <div class="space"></div>
+          <div class="note">
+            নোটিফিকেশন পেতে Allow করতে হবে। পেজ খোলা থাকলে রিমাইন্ডার পপ-আপ হবে।
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 6px;font-size:1rem;">তোমার রুটিন</h3>
+          <ul id="routineList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exam -->
+    <section id="tab-exam" class="tab card hidden">
+      <h2>🧠 মিনি এক্সাম (ডেমো)</h2>
+      <div class="card">
+        <p class="muted">৩টি MCQ — সাবমিট দিলে স্কোর সেভ হবে।</p>
+        <form id="quizForm">
+          <div class="card">
+            <div><strong>Q1.</strong> মাইটোকন্ড্রিয়া কোন কাজের সাথে জড়িত?</div>
+            <label><input type="radio" name="q1" value="a" /> প্রোটিন সংশ্লেষ</label><br>
+            <label><input type="radio" name="q1" value="b" /> শক্তি উৎপাদন</label><br>
+            <label><input type="radio" name="q1" value="c" /> ফটোসিন্থেসিস</label>
+          </div>
+          <div class="card">
+            <div><strong>Q2.</strong> DNA’র বেস-পেয়ারিং নিয়ম কোনটি?</div>
+            <label><input type="radio" name="q2" value="a" /> A–G, C–T</label><br>
+            <label><input type="radio" name="q2" value="b" /> A–T, C–G</label><br>
+            <label><input type="radio" name="q2" value="c" /> A–C, G–T</label>
+          </div>
+          <div class="card">
+            <div><strong>Q3.</strong> এনজাইম কিসের প্রকৃতি?</div>
+            <label><input type="radio" name="q3" value="a" /> কার্বোহাইড্রেট</label><br>
+            <label><input type="radio" name="q3" value="b" /> লিপিড</label><br>
+            <label><input type="radio" name="q3" value="c" /> প্রোটিন</label>
+          </div>
+          <div class="flex">
+            <button type="submit" class="btn btn-primary">সাবমিট</button>
+            <button type="button" id="resetQuiz" class="btn btn-ghost">রিসেট</button>
+          </div>
+        </form>
+        <div class="space"></div>
+        <div id="quizResult" class="pill">শেষ স্কোর: 0/3</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // === Utilities ===
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
+    const todayString = () => {
+      const d = new Date();
+      const opts = { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' };
+      return d.toLocaleDateString('bn-BD', opts);
+    };
+    const dateKey = (d=new Date()) => d.toISOString().slice(0,10); // YYYY-MM-DD
+
+    const showToast = (msg) => {
+      const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+      setTimeout(()=> t.style.display = 'none', 2200);
+    };
+
+    // === Tabs ===
+    $$('#todayStr').forEach(el => el.textContent = todayString());
+    $$('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        $$('.tab').forEach(s => s.classList.add('hidden'));
+        $('#tab-' + tab).classList.remove('hidden');
+      });
+    });
+
+    // === Storage Helpers ===
+    const store = {
+      get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
+      set(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+    };
+
+    // === Daily reset ===
+    function ensureDailyReset() {
+      const last = store.get('lastResetDate', null);
+      const today = dateKey();
+      if (last !== today) {
+        // Uncheck all tasks, keep list
+        const tasks = store.get('tasks', []);
+        tasks.forEach(t => t.done = false);
+        store.set('tasks', tasks);
+        store.set('lastResetDate', today);
+      }
+    }
+    ensureDailyReset();
+
+    // === Tasks ===
+    const taskTitle = $('#taskTitle');
+    const taskCat = $('#taskCat');
+    const taskDue = $('#taskDue');
+    const taskListEl = $('#taskList');
+    const progressPill = $('#progressPill');
+
+    function renderTasks() {
+      const tasks = store.get('tasks', []);
+      taskListEl.innerHTML = '';
+      let doneCount = 0;
+      tasks.forEach((t, idx) => {
+        if (t.done) doneCount++;
+        const li = document.createElement('li');
+        li.className = 'task ' + (t.done ? 'done' : '');
+        li.innerHTML = `
+          <input type="checkbox" ${t.done ? 'checked' : ''} aria-label="done">
+          <div>
+            <div class="title">${t.title || 'Untitled'}</div>
+            <div class="meta">
+              ${t.cat ? `<span class="chip">${t.cat}</span>` : ''}
+              ${t.due ? ` ⏰ ${t.due}` : ''}
+            </div>
+          </div>
+          <button class="btn btn-danger" aria-label="delete">ডিলিট</button>
+        `;
+        const chk = li.querySelector('input[type="checkbox"]');
+        const del = li.querySelector('button');
+        chk.addEventListener('change', () => {
+          const arr = store.get('tasks', []);
+          arr[idx].done = chk.checked;
+          store.set('tasks', arr);
+          renderTasks();
+        });
+        del.addEventListener('click', () => {
+          const arr = store.get('tasks', []);
+          arr.splice(idx, 1);
+          store.set('tasks', arr);
+          renderTasks();
+        });
+        taskListEl.appendChild(li);
+      });
+      progressPill.textContent = `প্রগ্রেস: ${doneCount}/${tasks.length}`;
+    }
+
+    $('#addTask').addEventListener('click', () => {
+      const title = taskTitle.value.trim();
+      if (!title) { showToast('টাস্কের টাইটেল দাও'); return; }
+      const t = {
+        title,
+        cat: taskCat.value.trim(),
+        due: taskDue.value,
+        done: false,
+        createdAt: Date.now()
+      };
+      const tasks = store.get('tasks', []);
+      tasks.unshift(t);
+      store.set('tasks', tasks);
+      taskTitle.value = ''; taskCat.value=''; taskDue.value='';
+      renderTasks();
+      showToast('টাস্ক যোগ হয়েছে');
+    });
+
+    $('#clearDone').addEventListener('click', () => {
+      const tasks = store.get('tasks', []);
+      const left = tasks.filter(t => !t.done);
+      store.set('tasks', left);
+      renderTasks();
+      showToast('সম্পন্ন টাস্কগুলো মুছে ফেলা হলো');
+    });
+
+    renderTasks();
+
+    // === Routine + notifications ===
+    const routineListEl = $('#routineList');
+    const lastNotifiedKey = () => 'notified-' + dateKey();
+
+    async function ensureNotifPermission() {
+      if (!('Notification' in window)) { showToast('ব্রাউজার নোটিফিকেশন সাপোর্ট নেই'); return false; }
+      if (Notification.permission === 'granted') return true;
+      if (Notification.permission !== 'denied') {
+        const p = await Notification.requestPermission();
+        return p === 'granted';
+      }
+      return false;
+    }
+
+    function renderRoutine() {
+      const routines = store.get('routine', []);
+      routineListEl.innerHTML = '';
+      // sort by day then start time
+      routines.sort((a,b) => a.day - b.day || a.start.localeCompare(b.start));
+      routines.forEach((r, idx) => {
+        const li = document.createElement('li');
+        const days = ['রবি','সোম','মঙ্গল','বুধ','বৃহ','শুক্র','শনি'];
+        li.className = 'routine-item';
+        li.innerHTML = `
+          <div>
+            <div><strong>${r.subj}</strong> <span class="muted">(${days[r.day]})</span></div>
+            <div class="muted">⏰ ${r.start} — ${r.end} ${r.notify ? '<span class="chip">রিমাইন্ডার অন</span>':''}</div>
+          </div>
+          <button class="btn btn-danger">রিমুভ</button>
+        `;
+        li.querySelector('button').addEventListener('click', () => {
+          const arr = store.get('routine', []);
+          arr.splice(idx,1);
+          store.set('routine', arr);
+          renderRoutine();
+          showToast('রুটিন আইটেম ডিলিট হয়েছে');
+        });
+        routineListEl.appendChild(li);
+      });
+    }
+
+    $('#addRoutine').addEventListener('click', async () => {
+      const day = parseInt($('#rDay').value,10);
+      const subj = $('#rSubject').value.trim();
+      const start = $('#rStart').value;
+      const end = $('#rEnd').value;
+      const notify = $('#rNotify').checked;
+      if (!subj || !start || !end) { showToast('বিষয়, শুরু ও শেষ সময় দিন'); return; }
+      if (notify) {
+        const ok = await ensureNotifPermission();
+        if (!ok) showToast('নোটিফিকেশন পারমিশন দেওয়া হয়নি');
+      }
+      const arr = store.get('routine', []);
+      arr.push({ day, subj, start, end, notify });
+      store.set('routine', arr);
+      $('#rSubject').value=''; $('#rStart').value=''; $('#rEnd').value=''; $('#rNotify').checked=false;
+      renderRoutine();
+      showToast('রুটিন যোগ হয়েছে');
+    });
+
+    renderRoutine();
+
+    // Check routine to trigger notifications every 30s, while page is open
+    function checkRoutineAlerts() {
+      const arr = store.get('routine', []);
+      const now = new Date();
+      const day = now.getDay(); // 0-6
+      const hh = String(now.getHours()).padStart(2,'0');
+      const mm = String(now.getMinutes()).padStart(2,'0');
+      const keyNow = `${hh}:${mm}`;
+      const log = store.get(lastNotifiedKey(), {});
+      arr.forEach(item => {
+        if (!item.notify) return;
+        if (item.day !== day) return;
+        // Trigger at start time
+        if (item.start === keyNow && !log[item.subj]) {
+          try {
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('📚 পড়া শুরু!', { body: `${item.subj} — ${item.start} থেকে`, silent: false });
+            }
+          } catch(e) {}
+          showToast(`রিমাইন্ডার: ${item.subj} শুরু`);
+          log[item.subj] = true;
+          store.set(lastNotifiedKey(), log);
+        }
+      });
+    }
+    setInterval(checkRoutineAlerts, 30000); // every 30s
+
+    // Reset notified map at day change
+    (function watchDayChange() {
+      let current = dateKey();
+      setInterval(() => {
+        const now = dateKey();
+        if (now !== current) {
+          current = now;
+          store.set('lastResetDate', now);
+          // daily uncheck tasks
+          const tasks = store.get('tasks', []);
+          tasks.forEach(t => t.done=false);
+          store.set('tasks', tasks);
+          // clear notification log
+          localStorage.removeItem('notified-' + now); // start fresh for new day
+          renderTasks();
+        }
+      }, 60000);
+    })();
+
+    // === Quiz ===
+    const answers = { q1: 'b', q2: 'b', q3: 'c' };
+    const quizForm = $('#quizForm');
+    const quizResult = $('#quizResult');
+    const lastScore = store.get('quizScore', 0);
+    quizResult.textContent = `শেষ স্কোর: ${lastScore}/3`;
+
+    quizForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      let score = 0;
+      for (const q in answers) {
+        const sel = quizForm.querySelector(`input[name="${q}"]:checked`);
+        if (sel && sel.value === answers[q]) score++;
+      }
+      store.set('quizScore', score);
+      quizResult.textContent = `শেষ স্কোর: ${score}/3`;
+      showToast('স্কোর সেভ হয়েছে');
+    });
+    $('#resetQuiz').addEventListener('click', () => {
+      quizForm.reset();
+      store.set('quizScore', 0);
+      quizResult.textContent = `শেষ স্কোর: 0/3`;
+      showToast('কুইজ রিসেট হয়েছে');
+    });
+
+    // Ask for notification permission once (optional)
+    setTimeout(async () => {
+      if ('Notification' in window && Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch {}
+      }
+    }, 1500);
+  </script>
+</body>
+</html>
